@@ -3,6 +3,13 @@ import axios from "axios";
 import off from "../off.ts";
 import { NOT_MODERATOR_ROUTE } from "./routes";
 import { devMode, getDevRole, setDevRole } from "./devAuth";
+import {
+  freshToken,
+  keycloakLogin,
+  keycloakLogout,
+  keycloakMode,
+  keycloakUser,
+} from "./keycloakAuth";
 
 /** What the OFF session cookie, once validated, tells us about the user. */
 interface Account {
@@ -28,6 +35,50 @@ function devAccount(): Account | null {
   };
 }
 
+// Keycloak mode's counterpart of `cached`. The token says who the user is,
+// but not whether they moderate - that flag still lives in Product Opener -
+// so the answer costs a round-trip too, and is kept per Keycloak subject: the
+// token itself is replaced every few minutes, the account behind it is not.
+let cachedKeycloak: { subject: string; account: Promise<Account | null> } | null =
+  null;
+
+/** The signed-in Keycloak user, or null when nobody is signed in. */
+function loadKeycloakAccount(): Promise<Account | null> {
+  const user = keycloakUser();
+  if (!user) {
+    cachedKeycloak = null;
+    return Promise.resolve(null);
+  }
+  if (cachedKeycloak?.subject === user.subject) return cachedKeycloak.account;
+
+  const account = freshToken()
+    .then((token) => {
+      // The session could not be refreshed: signed out after all.
+      if (!token) return null;
+      return axios
+        .get<{ user: { moderator: number } }>(
+          `${import.meta.env.VITE_PO_URL}/api/v3/current-user/permissions`,
+          // Set here rather than by the interceptor, which only covers the
+          // NutriPatrol API (see installKeycloakAuth).
+          { headers: { Authorization: `Bearer ${token}` } },
+        )
+        .then((response) => ({
+          username: user.username,
+          isModerator: response.data.user.moderator === 1,
+        }));
+    })
+    .catch(() => {
+      // As for the cookie: a refused token and an unreachable OFF look the
+      // same from here, and caching the failure would pin the user to
+      // "signed out" over a network blip.
+      if (cachedKeycloak?.subject === user.subject) cachedKeycloak = null;
+      return null;
+    });
+
+  cachedKeycloak = { subject: user.subject, account };
+  return account;
+}
+
 /** The signed-in moderator, or null when nobody is signed in. */
 function loadAccount(): Promise<Account | null> {
   // The OFF session cookie is set on an openfoodfacts host, so a front end
@@ -35,6 +86,7 @@ function loadAccount(): Promise<Account | null> {
   // its own admin. Dev mode plays whichever account the login page's switcher
   // last picked - including no account at all.
   if (devMode) return Promise.resolve(devAccount());
+  if (keycloakMode) return loadKeycloakAccount();
 
   const cookie = off.getCookie("session");
   if (!cookie) {
@@ -79,6 +131,9 @@ function loadAccount(): Promise<Account | null> {
  * to the tab) re-check only when there is something new to ask about.
  */
 export function sessionCookieChanged(): boolean {
+  // Keycloak mode never reads the cookie, and its sign-in comes back to this
+  // page by a full redirect, which re-runs every check anyway.
+  if (keycloakMode) return false;
   // No entry means nobody was signed in, which is the same state the reader
   // reports as an empty string - so normalise, or a signed-out visitor would
   // look like a change every single time.
@@ -86,7 +141,12 @@ export function sessionCookieChanged(): boolean {
 }
 
 export const authProvider: AuthProvider = {
-  login: async () => window.open(`${import.meta.env.VITE_PO_URL}/cgi/session.pl`, '_blank', 'popup'),
+  login: async () => {
+    // A redirect rather than the cookie flow's popup: Keycloak hands the
+    // authorization code back to the page that asked for it.
+    if (keycloakMode) return keycloakLogin();
+    window.open(`${import.meta.env.VITE_PO_URL}/cgi/session.pl`, '_blank', 'popup');
+  },
   // `params` is whatever the page asked for. Moderator rights are the default
   // because that is what every moderation screen needs; the public flag form
   // passes `moderatorOnly: false` (see AdminApp's SignedIn) to ask only that
@@ -115,6 +175,10 @@ export const authProvider: AuthProvider = {
     // For other 400 errors we just ignore it
     if (status !== 401) return;
 
+    // The token was refused: drop the verdict, so that the check below asks
+    // again rather than replaying "signed in".
+    cachedKeycloak = null;
+
     const account = await loadAccount()
     if (!account) {
       cached = null;
@@ -128,7 +192,12 @@ export const authProvider: AuthProvider = {
       // login page's switcher last picked, so signing out means going back to
       // the signed-out role.
       if (devMode) setDevRole("anonymous");
-      else off.deleteCookie("session");
+      else if (keycloakMode) {
+        cachedKeycloak = null;
+        // Leaves the app for Keycloak's logout endpoint, which redirects back
+        // to the root once the session is ended.
+        await keycloakLogout();
+      } else off.deleteCookie("session");
     }
     cached = null;
     return "/login";

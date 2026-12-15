@@ -21,6 +21,7 @@ import {
   getDevRole,
   type DevRole,
 } from "../admin/devAuth";
+import { keycloakLogin, keycloakMode } from "../admin/keycloakAuth";
 
 // react-admin remembers the page that bounced the user here, so that picking
 // an account can put them back on it. It is only set when the redirect came
@@ -160,6 +161,23 @@ function OpenFoodFactsLogin() {
   // happens if and when the check comes back signed in.
   if (authenticated && !isFetching) {
     return <Navigate to={signedInPath(state)} replace />;
+  }
+
+  if (keycloakMode) {
+    // Same tab, not a new one: Keycloak redirects back with the
+    // authorization code, and straight to wherever the user was headed - so
+    // the visibility watch above has nothing to notice in this mode.
+    return (
+      <Button
+        onClick={() =>
+          keycloakLogin(window.location.origin + signedInPath(state))
+        }
+        variant="contained"
+        color="primary"
+      >
+        Login
+      </Button>
+    );
   }
 
   return (
