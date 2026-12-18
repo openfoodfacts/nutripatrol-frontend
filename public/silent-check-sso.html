@@ -1,0 +1,10 @@
+<!doctype html>
+<html>
+  <body>
+    <!-- Keycloak's silent check-sso lands here in a hidden iframe and hands
+    the result back to the app (see src/admin/keycloakAuth.ts). -->
+    <script>
+      parent.postMessage(location.href, location.origin);
+    </script>
+  </body>
+</html>

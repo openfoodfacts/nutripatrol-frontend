@@ -67,6 +67,30 @@ moderator lists every one of them, and signed out gets 401. This needs
 `AUTH_DEV_USERS=1` in the API's `.env` (on by default there); see the
 [API README](https://github.com/openfoodfacts/nutripatrol#switching-between-users-in-local-dev).
 
+## Signing in with Keycloak (openfoodfacts-auth)
+
+Open Food Facts is moving its accounts to
+[Keycloak](https://github.com/openfoodfacts/openfoodfacts-auth). Setting
+`VITE_KEYCLOAK_URL` switches the app from the shared `session` cookie to a
+Keycloak login (authorization code + PKCE, as a public client). The app then
+sends the access token to the API as `Authorization: Bearer <token>`, and asks
+Product Opener's `/api/v3/current-user/permissions` whether the account
+moderates.
+
+| Variable | Meaning |
+|---|---|
+| `VITE_KEYCLOAK_URL` | Keycloak base URL, e.g. `https://auth.openfoodfacts.net`. Empty keeps the cookie flow |
+| `VITE_KEYCLOAK_REALM` | Realm, `openfoodfacts` when empty |
+| `VITE_KEYCLOAK_CLIENT_ID` | The public client registered for NutriPatrol |
+
+The client is created by hand by a Keycloak admin: client authentication off,
+standard flow only, redirect and post-logout URIs on the NutriPatrol host, web
+origins `+`. Locally, the
+[openfoodfacts-auth](https://github.com/openfoodfacts/openfoodfacts-auth) dev
+stack serves `http://auth.openfoodfacts.localhost:5600` with a ready-made
+`test_public_client`. Dev mode (`VITE_DEVELOPPEMENT_MODE=development`) takes
+precedence over Keycloak, so turn it off to try the real login.
+
 ## Useful routes
 
 ### Report forms
