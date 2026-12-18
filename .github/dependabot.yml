@@ -48,3 +48,7 @@ updates:
       prefix: "chore"
       include: "scope"
     open-pull-requests-limit: 100
+    groups:
+      github-actions:
+        patterns:
+          - "*"
