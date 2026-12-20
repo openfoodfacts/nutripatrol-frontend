@@ -159,7 +159,7 @@ export default function FlagForm({ type_ }: FlagFormProps) {
 
 
     if (flagSent) {
-        return <ThanksPage />
+        return <ThanksPage flavor={flavor} barcode={type_ === "search" ? undefined : formData.barcode} />
     }
 
     /* FORM FOR PRODUCT */

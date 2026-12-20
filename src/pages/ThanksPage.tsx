@@ -2,14 +2,19 @@ import { Button, Typography } from "@mui/material"
 import { getSafeReturnUrl } from "../utils/url"
 import StandalonePage from "./StandalonePage"
 import { useAuthState } from "react-admin"
+import { flavorSiteUrl, productUrl } from "../admin/tickets/flavorUrls"
+import { projectSpec } from "../const/flagsConst"
 
 /**
- * Landing spot after the flag form is submitted. The "back" link leaves the
- * SPA for whichever Open Food Facts page sent the user here, which App
- * recorded when the app first loaded.
+ * Return to the reported product on its project. Open Food Facts reports
+ * and direct visits retain the existing recorded return link.
  */
-const ThanksPage = () => {
+const ThanksPage = ({ flavor, barcode }: { flavor?: string; barcode?: string }) => {
   const authState = useAuthState()
+  const project = projectSpec(flavor)
+  const returnUrl = project && project.value !== "off"
+    ? (barcode ? productUrl(project.value, barcode) : flavorSiteUrl(project.value))
+    : getSafeReturnUrl()
 
   return (
     <StandalonePage>
@@ -17,8 +22,8 @@ const ThanksPage = () => {
       <Typography variant="h5">
         We will review your feedback as soon as possible
       </Typography>
-      <Button variant="outlined" href={getSafeReturnUrl()}>
-        Back to Open Food Facts
+      <Button variant="outlined" href={returnUrl}>
+        Back to {project?.label ?? "Open Food Facts"}
       </Button>
       {authState.authenticated ?
         <Button variant="contained" href={"/tickets"}>
