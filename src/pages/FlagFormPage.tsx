@@ -1,4 +1,5 @@
 import {
+    Box,
     Alert,
     Typography,
     Container,
@@ -65,6 +66,7 @@ export default function FlagForm({ type_ }: FlagFormProps) {
     const [flagSent, setFlagSent] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [sending, setSending] = useState(false)
+    const [cancelled, setCancelled] = useState(false)
 
     const [formData, setFormData] = useState<FormData>({
         barcode: barcode || "", // only for product and image
@@ -90,6 +92,14 @@ export default function FlagForm({ type_ }: FlagFormProps) {
     }
 
     const spec = reasonSpec(formData.reason);
+
+    const handleCancel = () => {
+        setCancelled(true);
+
+        if (window.history.length > 1) {
+            window.history.back();
+        }
+    };
 
     const handleChange = (e: any) => {
         const { name, value } = e.target;
@@ -160,6 +170,17 @@ export default function FlagForm({ type_ }: FlagFormProps) {
 
     if (flagSent) {
         return <ThanksPage />
+    }
+
+    if (cancelled) {
+        return (
+            <Container sx={{ mt: 4, textAlign: 'center' }}>
+                <Alert severity="info">
+                    Report cancelled. No report has been submitted.
+                    You can safely close this page.
+                </Alert>
+            </Container>
+        );
     }
 
     /* FORM FOR PRODUCT */
@@ -283,9 +304,37 @@ export default function FlagForm({ type_ }: FlagFormProps) {
                         {error}
                     </Alert>
                 )}
-                <Button type="submit" variant="contained" color="success" disabled={sending} sx={{ margin: '1rem 0', width: '15rem' }}>
-                    {sending ? 'Sending…' : `Flag ${type_}`}
-                </Button>
+
+                <Box
+                    sx={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        justifyContent: 'center',
+                        gap: 2,
+                        margin: '1rem 0'
+                    }}
+                >
+                    <Button
+                        type="button"
+                        variant="outlined"
+                        color="inherit"
+                        onClick={handleCancel}
+                        disabled={sending}
+                        sx={{ width: '10rem' }}
+                    >
+                        Cancel
+                    </Button>
+
+                    <Button
+                        type="submit"
+                        variant="contained"
+                        color="success"
+                        disabled={sending}
+                        sx={{ width: '15rem' }}
+                    >
+                        {sending ? 'Sending…' : `Flag ${type_}`}
+                    </Button>
+                </Box>
             </form>
         </Container>
     )
