@@ -1,5 +1,6 @@
+
 import { useState } from "react";
-import { Button, Link, Stack, Typography } from "@mui/material";
+import { Button, Link, Skeleton, Stack, Typography } from "@mui/material";
 import BoltIcon from "@mui/icons-material/Bolt";
 import CloseIcon from "@mui/icons-material/Close";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
@@ -77,11 +78,13 @@ function FixButton({
       setRunning(false);
       return;
     }
+
     if (action.closesTicket) {
       done();
       setRunning(false);
       return;
     }
+
     update(
       "tickets",
       { id: ticket.id, data: { status: "closed-fixed" } },
@@ -169,7 +172,34 @@ function QueueActions({ queue }: { queue: FixQueue } & Omit<FieldProps, "source"
     (tickets ?? []).map((ticket) => ticket.id),
   );
 
-  if (!record || isPending) return null;
+  if (!record) return null;
+
+  if (isPending) {
+    return (
+      <Stack
+        direction="column"
+        spacing={1}
+        alignItems="start"
+        role="status"
+        aria-label="Loading ticket actions"
+      >
+        <Skeleton
+          variant="rectangular"
+          animation="wave"
+          width={120}
+          height={30}
+          sx={{ borderRadius: 1 }}
+        />
+        <Skeleton
+          variant="rectangular"
+          animation="wave"
+          width={140}
+          height={30}
+          sx={{ borderRadius: 1 }}
+        />
+      </Stack>
+    );
+  }
 
   const flags = data?.[String(record.id)] ?? [];
   const action = queue.fix(record, flags);
