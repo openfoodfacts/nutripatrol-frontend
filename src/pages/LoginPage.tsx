@@ -1,7 +1,8 @@
+
 import {
   Alert,
   Button,
-  CircularProgress,
+  Skeleton,
   Paper,
   Stack,
   ToggleButton,
@@ -150,7 +151,19 @@ function OpenFoodFactsLogin() {
   // Checking costs a round-trip to Open Food Facts whenever a session cookie
   // is present; showing the button meanwhile would flash it at a user who is
   // already signed in and about to be redirected away.
-  if (isPending) return <CircularProgress />;
+  if (isPending) {
+    return (
+      <Skeleton
+        variant="rectangular"
+        animation="wave"
+        width={76}
+        height={36}
+        role="status"
+        aria-label="Checking sign-in status"
+        sx={{ borderRadius: 1 }}
+      />
+    );
+  }
 
   // `!isFetching` because react-query hands back the previous answer while it
   // re-asks, and "yes" is exactly the answer that goes stale here: logging out

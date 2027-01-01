@@ -5,6 +5,7 @@ import {
   Card,
   CardContent,
   Link,
+  Skeleton,
   Stack,
   Tooltip,
   Typography,
@@ -202,7 +203,61 @@ function ImageReviewCard() {
 /** The cards, in place of the ticket table. */
 function ImageReviewList() {
   const { data, isPending } = useListContext<Ticket>();
-  if (isPending || !data) return null;
+  if (isPending) {
+    return (
+      <Stack
+        spacing={2}
+        sx={{ mt: 1 }}
+        role="status"
+        aria-label="Loading reported images"
+      >
+        {[0, 1, 2].map((index) => (
+          <Card key={index} variant="outlined" aria-hidden="true">
+            <CardContent>
+              <Stack
+                direction={{ xs: "column", sm: "row" }}
+                spacing={2}
+                alignItems={{ xs: "stretch", sm: "center" }}
+              >
+                <Box sx={{ width: { xs: "100%", sm: 120 }, flexShrink: 0 }}>
+                  <Skeleton
+                    variant="rectangular"
+                    animation="wave"
+                    width="100%"
+                    height={120}
+                    sx={{ borderRadius: 1 }}
+                  />
+                  <Skeleton animation="wave" width="80%" />
+                  <Skeleton animation="wave" width="60%" />
+                </Box>
+                <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                  <Skeleton animation="wave" width={130} sx={{ maxWidth: "100%" }} />
+                </Box>
+                <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                  <Skeleton
+                    variant="rectangular"
+                    animation="wave"
+                    width={100}
+                    height={36}
+                    sx={{ borderRadius: 1, maxWidth: "100%" }}
+                  />
+                  <Skeleton
+                    variant="rectangular"
+                    animation="wave"
+                    width={140}
+                    height={36}
+                    sx={{ borderRadius: 1, maxWidth: "100%" }}
+                  />
+                </Stack>
+              </Stack>
+            </CardContent>
+          </Card>
+        ))}
+      </Stack>
+    );
+  }
+
+  if (!data) return null;
   if (data.length === 0) {
     return (
       <EmptyTickets description="This page lists images reported as inappropriate, for a moderator to review." />
