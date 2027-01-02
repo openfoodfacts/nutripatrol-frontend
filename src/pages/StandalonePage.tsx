@@ -1,3 +1,4 @@
+
 import { Box } from "@mui/material";
 import type { ReactNode } from "react";
 
@@ -11,6 +12,7 @@ import type { ReactNode } from "react";
 export default function StandalonePage({ children }: { children: ReactNode }) {
   return (
     <Box
+      component="main"
       sx={{
         minHeight: "100vh",
         display: "flex",
